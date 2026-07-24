@@ -1,0 +1,13 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchPlaylists, request } from '../features/music/musicSlice';
+
+export default function PlaylistsPage() {
+  const dispatch = useDispatch(); const { playlists, error } = useSelector((state) => state.music); const [title, setTitle] = useState(''); const [formError, setFormError] = useState('');
+  useEffect(() => { dispatch(fetchPlaylists()); }, [dispatch]);
+  async function create(event) { event.preventDefault(); if (!title.trim()) { setFormError('Enter a playlist name.'); return; } try { await request('post', '/playlists', { title: title.trim(), songs: [] }); setTitle(''); setFormError(''); dispatch(fetchPlaylists()); } catch (requestError) { setFormError(requestError.response?.data?.message || 'Could not create playlist.'); } }
+  async function rename(playlist) { const nextTitle = prompt('New playlist name', playlist.title); if (nextTitle?.trim()) { await request('put', `/playlists/${playlist._id}`, { title: nextTitle }); dispatch(fetchPlaylists()); } }
+  async function remove(playlist) { if (confirm(`Delete “${playlist.title}”?`)) { await request('delete', `/playlists/${playlist._id}`); dispatch(fetchPlaylists()); } }
+  return <><header className="mb-7"><p className="text-violet-300">Your library</p><h1 className="text-3xl font-bold">Playlists</h1></header><form noValidate onSubmit={create} className="mb-2 flex max-w-lg gap-2"><input aria-label="New playlist name" placeholder="New playlist name" value={title} onChange={(event) => { setTitle(event.target.value); setFormError(''); }} /><button className="rounded-lg bg-violet-500 px-4 font-semibold">Create</button></form>{formError && <p className="mb-5 text-sm text-rose-400">{formError}</p>}{error && <p className="mb-5 text-sm text-rose-400">{error}</p>}<div className="grid gap-4 md:grid-cols-2">{playlists.map((playlist) => <article key={playlist._id} className="rounded-xl border border-slate-800 bg-slate-900 p-5"><Link to={`/playlists/${playlist._id}`} className="text-xl font-bold hover:text-violet-300">{playlist.title}</Link><p className="mt-1 text-sm text-slate-400">{playlist.songs?.length || 0} songs</p><div className="mt-4 flex gap-2"><button onClick={() => rename(playlist)} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm">Rename</button><button onClick={() => remove(playlist)} className="rounded-lg border border-rose-900 px-3 py-1.5 text-sm text-rose-300">Delete</button></div></article>)}</div>{!playlists.length && !error && <p className="text-slate-400">Create your first playlist.</p>}</>;
+}
